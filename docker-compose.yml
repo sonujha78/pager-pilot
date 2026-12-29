@@ -99,5 +99,13 @@ services:
         condition: service_healthy
     mem_limit: 128m
 
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    ports:
+      - "127.0.0.1:9099:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    mem_limit: 512m
+
 volumes:
   pgdata:

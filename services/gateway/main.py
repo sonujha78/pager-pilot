@@ -3,6 +3,7 @@ import uuid
 from contextlib import asynccontextmanager
 
 import httpx
+from prometheus_fastapi_instrumentator import Instrumentator
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 
 INVENTORY = os.environ["INVENTORY_URL"]
@@ -17,6 +18,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="gateway", lifespan=lifespan)
+Instrumentator().instrument(app).expose(app)
 
 
 @app.get("/health")

@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 import redis.asyncio as redis
 from fastapi import FastAPI, Header, HTTPException
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
 LATENCY = int(os.getenv("PAYMENT_LATENCY_MS", "50")) / 1000
@@ -19,6 +20,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="payments", lifespan=lifespan)
+Instrumentator().instrument(app).expose(app)
 
 
 class Charge(BaseModel):

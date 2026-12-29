@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import asyncpg
 import httpx
 from fastapi import FastAPI, Header, HTTPException
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
 INVENTORY = os.environ["INVENTORY_URL"]
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="orders", lifespan=lifespan)
+Instrumentator().instrument(app).expose(app)
 
 
 class Order(BaseModel):

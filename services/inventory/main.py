@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 import asyncpg
 import redis.asyncio as redis
 from fastapi import FastAPI, HTTPException
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
 CACHE_TTL = 30
@@ -20,6 +21,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="inventory", lifespan=lifespan)
+Instrumentator().instrument(app).expose(app)
 
 
 class Reservation(BaseModel):
