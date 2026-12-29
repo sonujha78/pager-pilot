@@ -72,5 +72,32 @@ services:
       retries: 10
     mem_limit: 256m
 
+  gateway:
+    build: ./services/gateway
+    environment:
+      INVENTORY_URL: http://inventory:8000
+      ORDERS_URL: http://orders:8000
+    depends_on:
+      inventory:
+        condition: service_healthy
+      orders:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 10
+    mem_limit: 256m
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:8088:80"
+    volumes:
+      - ./services/gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      gateway:
+        condition: service_healthy
+    mem_limit: 128m
+
 volumes:
   pgdata:
