@@ -53,5 +53,24 @@ services:
       retries: 10
     mem_limit: 256m
 
+  orders:
+    build: ./services/orders
+    environment:
+      DATABASE_URL: postgresql://shop:${POSTGRES_PASSWORD}@postgres:5432/shop
+      INVENTORY_URL: http://inventory:8000
+      PAYMENTS_URL: http://payments:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      inventory:
+        condition: service_healthy
+      payments:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 10
+    mem_limit: 256m
+
 volumes:
   pgdata:

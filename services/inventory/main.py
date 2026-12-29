@@ -60,3 +60,12 @@ async def reserve(product_id: int, body: Reservation):
         raise HTTPException(409, "insufficient stock or unknown product")
     await app.state.cache.delete(f"product:{product_id}")
     return {"product_id": product_id, "stock": stock}
+
+
+@app.post("/products/{product_id}/release")
+async def release(product_id: int, body: Reservation):
+    await app.state.db.execute(
+        "UPDATE products SET stock = stock + $1 WHERE id = $2", body.quantity, product_id
+    )
+    await app.state.cache.delete(f"product:{product_id}")
+    return {"released": body.quantity}
