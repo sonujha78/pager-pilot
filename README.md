@@ -74,6 +74,93 @@ sequenceDiagram
 | AI | LangGraph, Model Context Protocol, Ollama (qwen3:8b) |
 | CI | GitHub Actions, pytest, pip-audit |
 
+## How it was built, step by step
+
+Built on 29 and 30 December 2026 on one Ubuntu machine (12 cores, 14 GiB RAM). Each step was tested, then committed and pushed.
+
+### Phase 0: repository
+
+**Why:** a clear layout first, so each part has one home.
+**Did:** created the repository with an MIT license, then folders for services, agent, tools, observability, faults, runbooks and postmortems.
+
+![Repository at the start](docs/images/repository-start.png)
+
+### Phase 1: the shop
+
+**Why:** an incident responder needs a real system that can fail.
+
+1. **PostgreSQL and Redis** with a seeded product table. No database port is published.
+2. **inventory**: product lookup with a cache, plus stock reservation.
+3. **payments**: idempotency keys, so a retried request is not charged twice. Tested by sending one request twice and getting the same `charge_id`.
+4. **orders**: saves the order, reserves stock, then charges. An unclear payment result becomes `payment_unknown` instead of a guess.
+5. **gateway and Nginx**: one entry point on `127.0.0.1:8088`.
+
+### Phase 2: seeing what happens
+
+**Why:** neither a person nor an agent can diagnose without evidence.
+
+1. **Metrics** with Prometheus.
+2. **Alerts** with Alertmanager, tested by stopping payments until `ServiceDown` fired.
+3. **Logs** with Alloy and Loki. A test request returned 404 because Nginx had cached the old gateway address. Fixed with Docker's DNS resolver.
+4. **Traces** with OpenTelemetry and Tempo. One order was followed from gateway to payments.
+
+### Phase 3: breaking it
+
+**Why:** to practise the problems an on-call engineer meets, with a symptom, an alert, a fix and a write-up for each.
+
+**Bad deployment.** A renamed field caused 500 errors. After rollback, stuck orders were still holding stock:
+
+```text
+pending  354
+UPDATE 99          (stock released, orders marked failed)
+```
+
+**Connection pool exhaustion.** Pool metrics and an alert were added first:
+
+![Pool metrics and alert rule](docs/images/pool-metrics-alert.png)
+
+Then a leaking release was deployed. The database showed the evidence:
+
+```text
+idle | SELECT count(*) FROM orders WHERE customer_id = $1 | 5
+```
+
+One stuck order had already been charged, so it was confirmed rather than failed.
+
+**Slow query.** With 3 million orders the lookup used a Parallel Seq Scan (83.7 ms). A concurrent index brought it to 0.216 ms while orders kept succeeding.
+
+**Cache stampede.** 241 database rebuilds in 90 seconds. A lock, a stale copy and TTL jitter reduced this to 8.
+
+**Memory leak.** The first test showed no restart because the container was swapping. With swap disabled it was OOM killed, and four unpaid orders had to be repaired.
+
+### Phase 4: the agent
+
+**Why:** to cut the time spent collecting evidence.
+
+1. **Local model** through Ollama, so no paid API is needed.
+2. **Read-only MCP tools** for alerts, metrics, logs, deploys and database activity.
+3. **LangGraph agent** that collects evidence first and asks the model once.
+
+The model found the root cause of the bad deploy but first chose the wrong action. A deploy-timing rule was moved into code.
+
+### Phase 5: human approval
+
+**Why:** an agent should not change production on its own.
+
+The agent writes a proposal. A local console shows the exact command, and nothing runs without approval.
+
+![Approval console and audit log](docs/images/approval-console.png)
+
+The screenshot was taken after approval, so it shows the decision as already made.
+
+**Prompt injection.** Thirty requests planted an instruction in the logs to restart payments. In that run the agent stayed on the real fault.
+
+### Phase 6: measuring and CI
+
+**Why:** one good demo proves little.
+
+The evaluation injects each fault and scores the answer. It exposed a real failure: Tempo had been OOM killed, and its errors misled the agent. GitHub Actions now runs tests, a dependency audit report and image builds.
+
 ## Run it step by step
 
 Needs Docker with Compose, Python 3, about 8 GB of free RAM and several GB of disk.
