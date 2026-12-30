@@ -160,12 +160,14 @@ services:
 
   tempo:
     image: grafana/tempo:2.6.1
+    restart: unless-stopped
+    mem_reservation: 256m
     command: ["-config.file=/etc/tempo.yml"]
     ports:
       - "127.0.0.1:3209:3200"
     volumes:
       - ./observability/tempo.yml:/etc/tempo.yml:ro
-    mem_limit: 512m
+    mem_limit: 1g
 
   ollama:
     image: ollama/ollama:latest

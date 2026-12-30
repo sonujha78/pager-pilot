@@ -55,7 +55,7 @@ async def get_error_logs(service: Service) -> str:
     """Distinct error lines of a service from the last 10 minutes, with counts."""
     data = await get_json(
         "http://loki:3100/loki/api/v1/query_range",
-        query=f'{{service="{service}"}} |~ "(?i)error|exception| 50[0-9] "',
+        query=f'{{service="{service}"}} |~ "(?i)error|exception| 50[0-9] " !~ "tempo|opentelemetry|urllib3"',
         start=str(time.time_ns() - 600 * 10**9),
         limit=500,
     )
