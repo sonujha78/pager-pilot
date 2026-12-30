@@ -175,6 +175,18 @@ services:
       - ollama:/root/.ollama
     mem_limit: 8g
 
+  tools:
+    build: ./tools
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2)"]
+      interval: 5s
+      retries: 10
+    environment:
+      TOOLS_DB_URL: postgresql://agent_ro:${AGENT_DB_PASSWORD:?set in .env}@postgres:5432/shop
+    volumes:
+      - ./deploys:/data:ro
+    mem_limit: 256m
+
 volumes:
   ollama:
   pgdata:
