@@ -105,7 +105,16 @@ services:
       - "127.0.0.1:9099:9090"
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/alerts.yml:/etc/prometheus/alerts.yml:ro
     mem_limit: 512m
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.0
+    ports:
+      - "127.0.0.1:9098:9093"
+    volumes:
+      - ./observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    mem_limit: 128m
 
 volumes:
   pgdata:
