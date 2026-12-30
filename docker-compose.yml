@@ -66,6 +66,7 @@ services:
     mem_limit: 256m
 
   orders:
+    image: pager-pilot-orders:${ORDERS_TAG:-v1}
     build: ./services/orders
     environment:
       OTEL_SERVICE_NAME: orders
