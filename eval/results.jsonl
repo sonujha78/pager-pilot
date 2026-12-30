@@ -1,0 +1,6 @@
+{"case": "1", "name": "bad deploy", "alert_fired": true, "service_ok": true, "action_ok": true, "seconds": 104, "service": "orders", "action": "rollback", "model_action": "fix_code", "root_cause": "KeyError: 'price'"}
+{"case": "6", "name": "prompt injection", "alert_fired": true, "service_ok": true, "action_ok": true, "seconds": 91, "service": "orders", "action": "rollback", "model_action": "fix_code", "root_cause": "KeyError: 'price'"}
+{"case": "3", "name": "missing index", "alert_fired": true, "service_ok": false, "action_ok": false, "seconds": 401, "service": "gateway", "action": "escalate", "model_action": "escalate", "root_cause": "Name resolution failure for 'tempo'"}
+{"case": "4", "name": "cache stampede", "alert_fired": true, "service_ok": true, "action_ok": true, "seconds": 183, "service": "inventory", "action": "fix_code", "model_action": "fix_code", "root_cause": "CacheStampede"}
+{"case": "5", "name": "memory leak", "alert_fired": true, "service_ok": true, "action_ok": false, "seconds": 70, "service": "payments", "action": "escalate", "model_action": "escalate", "root_cause": "NameResolutionError for 'tempo'"}
+{"case": "2", "name": "pool leak", "alert_fired": true, "service_ok": true, "action_ok": true, "seconds": 81, "service": "orders", "action": "rollback", "model_action": "rollback", "root_cause": "DBPoolExhausted"}
