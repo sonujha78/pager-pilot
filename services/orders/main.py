@@ -3,18 +3,24 @@ from contextlib import asynccontextmanager
 
 import asyncpg
 import httpx
+from prometheus_client import Gauge
 from fastapi import FastAPI, Header, HTTPException
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
 INVENTORY = os.environ["INVENTORY_URL"]
 PAYMENTS = os.environ["PAYMENTS_URL"]
+POOL_IN_USE = Gauge("orders_db_pool_in_use", "DB connections in use")
+POOL_MAX = Gauge("orders_db_pool_max", "DB pool size limit")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     size = int(os.getenv("DB_POOL_SIZE", "5"))
     app.state.db = await asyncpg.create_pool(os.environ["DATABASE_URL"], min_size=1, max_size=size)
+    db = app.state.db
+    POOL_IN_USE.set_function(lambda: db.get_size() - db.get_idle_size())
+    POOL_MAX.set_function(db.get_max_size)
     app.state.http = httpx.AsyncClient(timeout=2)
     yield
     await app.state.http.aclose()

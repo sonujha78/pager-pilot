@@ -28,3 +28,11 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $labels.job }} p99 latency is above 1s"
+
+      - alert: DBPoolExhausted
+        expr: orders_db_pool_in_use >= orders_db_pool_max
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "orders has no free database connections"
