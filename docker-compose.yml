@@ -167,5 +167,14 @@ services:
       - ./observability/tempo.yml:/etc/tempo.yml:ro
     mem_limit: 512m
 
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "127.0.0.1:11439:11434"
+    volumes:
+      - ollama:/root/.ollama
+    mem_limit: 8g
+
 volumes:
+  ollama:
   pgdata:
