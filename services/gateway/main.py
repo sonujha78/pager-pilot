@@ -1,3 +1,4 @@
+import logging
 import os
 import uuid
 from contextlib import asynccontextmanager
@@ -45,6 +46,9 @@ async def product(product_id: int):
 
 @app.post("/api/orders")
 async def order(request: Request, idempotency_key: str = Header(min_length=8)):
+    if " " in idempotency_key:
+        logging.getLogger("uvicorn.error").warning("ValueError: rejected idempotency key: %s", idempotency_key)
+        raise HTTPException(400, "invalid idempotency key")
     return await forward(
         "POST",
         f"{ORDERS}/orders",
