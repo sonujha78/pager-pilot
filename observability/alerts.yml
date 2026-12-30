@@ -44,3 +44,11 @@ groups:
           severity: warning
         annotations:
           summary: "popular products cache is rebuilt far more often than its TTL"
+
+      - alert: HighMemory
+        expr: process_resident_memory_bytes{job="payments"} > 180e6
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "payments memory is close to its 256 MiB limit"
