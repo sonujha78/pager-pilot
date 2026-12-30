@@ -1,0 +1,5 @@
+mcp==1.12.4
+pydantic==2.11.7
+httpx==0.28.1
+langchain-core==0.3.59
+langgraph==0.3.34

@@ -187,6 +187,20 @@ services:
       - ./deploys:/data:ro
     mem_limit: 256m
 
+  agent:
+    build: ./agent
+    profiles: ["agent"]
+    environment:
+      TOOLS_URL: http://tools:8000/mcp
+      OLLAMA_URL: http://ollama:11434
+      MODEL: qwen3:8b
+    volumes:
+      - ./runbooks:/runbooks:ro
+    depends_on:
+      - tools
+      - ollama
+    mem_limit: 256m
+
 volumes:
   ollama:
   pgdata:
