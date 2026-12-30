@@ -27,6 +27,12 @@ services:
   inventory:
     build: ./services/inventory
     environment:
+      OTEL_SERVICE_NAME: inventory
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PYTHON_FASTAPI_EXCLUDED_URLS: health,metrics
       DATABASE_URL: postgresql://shop:${POSTGRES_PASSWORD}@postgres:5432/shop
       REDIS_URL: redis://redis:6379/0
     depends_on:
@@ -43,6 +49,12 @@ services:
   payments:
     build: ./services/payments
     environment:
+      OTEL_SERVICE_NAME: payments
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PYTHON_FASTAPI_EXCLUDED_URLS: health,metrics
       REDIS_URL: redis://redis:6379/0
     depends_on:
       redis:
@@ -56,6 +68,12 @@ services:
   orders:
     build: ./services/orders
     environment:
+      OTEL_SERVICE_NAME: orders
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PYTHON_FASTAPI_EXCLUDED_URLS: health,metrics
       DATABASE_URL: postgresql://shop:${POSTGRES_PASSWORD}@postgres:5432/shop
       INVENTORY_URL: http://inventory:8000
       PAYMENTS_URL: http://payments:8000
@@ -75,6 +93,12 @@ services:
   gateway:
     build: ./services/gateway
     environment:
+      OTEL_SERVICE_NAME: gateway
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PYTHON_FASTAPI_EXCLUDED_URLS: health,metrics
       INVENTORY_URL: http://inventory:8000
       ORDERS_URL: http://orders:8000
     depends_on:
@@ -130,6 +154,15 @@ services:
     depends_on:
       - loki
     mem_limit: 256m
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: ["-config.file=/etc/tempo.yml"]
+    ports:
+      - "127.0.0.1:3209:3200"
+    volumes:
+      - ./observability/tempo.yml:/etc/tempo.yml:ro
+    mem_limit: 512m
 
 volumes:
   pgdata:
