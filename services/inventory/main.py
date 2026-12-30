@@ -1,3 +1,5 @@
+import asyncio
+import random
 import json
 import os
 from contextlib import asynccontextmanager
@@ -71,3 +73,42 @@ async def release(product_id: int, body: Reservation):
     )
     await app.state.cache.delete(f"product:{product_id}")
     return {"released": body.quantity}
+
+
+from prometheus_client import Counter
+
+REBUILDS = Counter("inventory_popular_rebuilds", "Popular list rebuilt from the database")
+
+
+@app.get("/popular")
+async def popular():
+    cache = app.state.cache
+    cached = await cache.get("popular")
+    if cached:
+        return json.loads(cached)
+
+    lock = cache.lock("popular:lock", timeout=5, blocking=False)
+    if await lock.acquire():
+        try:
+            REBUILDS.inc()
+            rows = await app.state.db.fetch(
+                "SELECT product_id, sum(quantity) AS units FROM orders "
+                "GROUP BY product_id ORDER BY units DESC LIMIT 10"
+            )
+            result = [dict(r) for r in rows]
+            data = json.dumps(result)
+            await cache.set("popular", data, ex=10 + random.randint(0, 3))
+            await cache.set("popular:stale", data, ex=300)
+            return result
+        finally:
+            await lock.release()
+
+    stale = await cache.get("popular:stale")
+    if stale:
+        return json.loads(stale)
+    for _ in range(30):
+        await asyncio.sleep(0.1)
+        cached = await cache.get("popular")
+        if cached:
+            return json.loads(cached)
+    raise HTTPException(503, "popular list is being rebuilt")

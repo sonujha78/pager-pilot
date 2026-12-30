@@ -56,3 +56,8 @@ async def order(request: Request, idempotency_key: str = Header(min_length=8)):
 @app.get("/api/customers/{customer_id}/orders")
 async def history(customer_id: int):
     return await forward("GET", f"{ORDERS}/customers/{customer_id}/orders")
+
+
+@app.get("/api/popular")
+async def popular():
+    return await forward("GET", f"{INVENTORY}/popular")

@@ -36,3 +36,11 @@ groups:
           severity: critical
         annotations:
           summary: "orders has no free database connections"
+
+      - alert: CacheStampede
+        expr: increase(inventory_popular_rebuilds_total[1m]) > 12
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "popular products cache is rebuilt far more often than its TTL"
