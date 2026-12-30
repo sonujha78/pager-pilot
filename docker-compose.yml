@@ -196,6 +196,8 @@ services:
       MODEL: qwen3:8b
     volumes:
       - ./runbooks:/runbooks:ro
+      - ./reports:/reports
+    user: "${HOST_UID:-1000}"
     depends_on:
       - tools
       - ollama

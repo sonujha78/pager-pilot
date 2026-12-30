@@ -136,6 +136,10 @@ async def main():
     print(state["evidence"])
     print("\n===== DIAGNOSIS =====")
     print(json.dumps(state.get("diagnosis", "no active alerts"), indent=2))
+    if state.get("diagnosis"):
+        pid = time.strftime("%Y%m%d-%H%M%S")
+        proposal = {"id": pid, "created": time.time(), "diagnosis": state["diagnosis"]}
+        Path(f"/reports/{pid}.json").write_text(json.dumps(proposal))
     print(f"seconds={time.time() - started:.0f}")
 
 
