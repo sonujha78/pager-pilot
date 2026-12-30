@@ -95,3 +95,13 @@ async def create_order(body: Order, idempotency_key: str = Header(min_length=8))
         return await finish(order_id, "payment_unknown")
 
     return await finish(order_id, "confirmed")
+
+
+@app.get("/customers/{customer_id}/orders")
+async def history(customer_id: int):
+    rows = await app.state.db.fetch(
+        "SELECT id, product_id, quantity, status FROM orders "
+        "WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 10",
+        customer_id,
+    )
+    return [dict(r) for r in rows]

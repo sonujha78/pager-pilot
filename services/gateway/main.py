@@ -51,3 +51,8 @@ async def order(request: Request, idempotency_key: str = Header(min_length=8)):
         content=await request.body(),
         headers={"Content-Type": "application/json", "Idempotency-Key": idempotency_key},
     )
+
+
+@app.get("/api/customers/{customer_id}/orders")
+async def history(customer_id: int):
+    return await forward("GET", f"{ORDERS}/customers/{customer_id}/orders")
